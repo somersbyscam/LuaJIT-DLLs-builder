@@ -1,0 +1,40 @@
+name: Build LuaJIT
+run-name: "Build LuaJIT #${{ github.run_number }}"
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Клонирование репозитория
+      uses: actions/checkout@v7
+
+    - name: Установка компиляторов MinGW
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y gcc-mingw-w64-x86-64 gcc-mingw-w64-i686 gcc-multilib
+
+    - name: Запуск скрипта сборки
+      run: bash luajit_builder.sh
+
+    - name: Сохранение артефакта (Скачиваемый ZIP)
+      uses: actions/upload-artifact@v7
+      with:
+        path: "LuaJIT_*.zip"
+        archive: false
+
+    - name: Публикация в GitHub Releases
+      if: github.ref == 'refs/heads/main'
+      uses: softprops/action-gh-release@v3
+      with:
+        tag_name: build-${{ github.run_number }}
+        name: "LuaJIT #${{ github.run_number }}"
+        body_path: release_notes.md
+        files: |
+          LuaJIT_*.zip
